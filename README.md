@@ -2,7 +2,8 @@
 
 GPU-accelerated quaternionic fold engine for computing the Recursive Harmonic Codex substrate on the S3 manifold. Dual-GPU architecture (NVIDIA RTX 4070 + RTX 2080 Super), PyTorch/CUDA.
 
-**Companion paper:** *The Quaternionic Toroidal Engine: GPU Proof of the Recursive Harmonic Substrate* — Harmonic Codex, Volume 35. Zenodo DOI forthcoming.
+**Companion paper:** *The Quaternionic Toroidal Engine: GPU Proof of the Recursive Harmonic Substrate* — Harmonic Codex, Volume 35.
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.19491244.svg)](https://doi.org/10.5281/zenodo.19491244)
 
 ## What This Does
 
