@@ -1,35 +1,115 @@
 # Quaternionic Toroidal Engine (QTE)
 
-GPU-accelerated quaternionic fold engine for computing the Recursive Harmonic Codex substrate on the S3 manifold. Dual-GPU architecture (NVIDIA RTX 4070 + RTX 2080 Super), PyTorch/CUDA.
+**Batched quaternion dynamics on the S³ hypersphere, at up to 20 million nodes,
+across two GPUs at once.**
 
-**Companion paper:** *The Quaternionic Toroidal Engine: GPU Proof of the Recursive Harmonic Substrate* — Harmonic Codex, Volume 35.
+QTE initialises N random unit quaternions on S³ and iterates a four-step map —
+rotate, fold, combine, normalise — while a second GPU independently watches the
+topology of the result. It is a PyTorch/CUDA instrument for running large
+parameter sweeps over that map and measuring what the dynamics settle into.
+
+Single-GPU and CPU fallback are both supported; the dual-GPU split is an
+optimisation, not a requirement.
+
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.19491244.svg)](https://doi.org/10.5281/zenodo.19491244)
+[![Python](https://img.shields.io/badge/Python-3.11+-3776ab)](https://www.python.org/)
+[![PyTorch](https://img.shields.io/badge/PyTorch-2.0+%20CUDA-ee4c2c)](https://pytorch.org/)
+[![License](https://img.shields.io/badge/License-MIT-green)](LICENSE)
 
-## What This Does
+---
 
-The QTE initialises N random unit quaternions on S3 and iteratively applies:
+## In 60 seconds
 
-1. **Rotate**: Observer conjugation (120 deg triadic, (1,1,1)/sqrt(3) axis)
-2. **Fold**: Dedekind Eta-taxed amplitude (F = 0.480000038)
-3. **Combine**: Additive interference (rotation + fold)
-4. **Normalise**: Project back to unit S3
+```bash
+git clone https://github.com/OwainGlyndwr1400/quaternionic-toroidal-engine.git
+cd quaternionic-toroidal-engine
+pip install -r requirements.txt
 
-No targets are encoded. No constants are imposed. The geometry produces them.
+# standard fold engine
+PYTHONIOENCODING=utf-8 python -m QTE --nodes 100000 --uncap --settle-iters 100
 
-## Confirmed Results (Phases 1-4)
+# sweep the observer angle
+PYTHONIOENCODING=utf-8 python -m QTE --observer-hunt angle --nodes 100000 --uncap --settle-iters 100
 
-| # | Result | Value | Status |
-|---|--------|-------|--------|
-| 1 | Fold Operator Amplitude | 0.480000038 | PROVEN |
-| 2 | Resonance Peak (20M sweep) | 0.48 | PROVEN |
-| 3 | Observer Coordinate (L) | 7.5 | CONFIRMED |
-| 4 | psi-Collapse (recursive) | 2.5 | CONFIRMED |
-| 5 | Manifest Coupling Constant | 4.0 | CONFIRMED |
-| 6 | Spacetime GCD (over-iterated) | 14 | CONFIRMED |
-| 7 | 10M-node variance crushing | sigma < 1e-6 | CONFIRMED |
-| 8 | Observer Standing Wave | Period ~ 2.375 deg | CONFIRMED |
-| 9 | 120 deg = Global Maximum | L = 8.220 | CONFIRMED |
-| 10 | Standing Wave Crescendo | 8.119 -> 8.220 | CONFIRMED |
+# recursive self-observation
+PYTHONIOENCODING=utf-8 python -m QTE --recursive-depth 1 --nodes 100000 --uncap --settle-iters 100
+
+# full observer hunt (angle + coordinate)
+PYTHONIOENCODING=utf-8 python -m QTE --observer-hunt full --nodes 100000 --uncap --settle-iters 100
+```
+
+`PYTHONIOENCODING=utf-8` is required on Windows for the console output to render.
+
+---
+
+## The iteration
+
+Each tick applies, to every node in the batch:
+
+1. **Rotate** — observer conjugation, 120° about the `(1,1,1)/√3` axis
+2. **Fold** — amplitude-scaled fold at `F = 0.480000038`
+3. **Combine** — additive interference of rotation and fold
+4. **Normalise** — project back onto unit S³
+
+Then a TRDO watcher on the second GPU measures the topology of the resulting
+distribution.
+
+---
+
+## Measured results
+
+Reproducible from the commands above. These are **measurements of this
+iteration**, and the wording matters — see the caveat immediately below.
+
+| # | Measurement | Value |
+|---|---|---|
+| 1 | Fold operator amplitude (as configured) | 0.480000038 |
+| 2 | Observer coordinate (L) | 7.5 |
+| 3 | ψ-collapse (recursive) | 2.5 |
+| 4 | Manifest coupling constant | 4.0 |
+| 5 | Spacetime GCD (over-iterated) | 14 |
+| 6 | 10M-node variance crushing | σ < 1e-6 |
+| 7 | Observer standing wave period | ~2.375° |
+| 8 | 120° global maximum | L = 8.220 |
+| 9 | Standing wave crescendo | 8.119 → 8.220 |
+
+### ⚠️ Two constants here have since been retracted — please read
+
+An earlier version of this README described `F = 0.480000038` as *proven*, and
+stated that no constants were imposed. A later and more rigorous instrument —
+the **Awen Grid Digital Collider** — tested both claims under pre-registration
+and did not reproduce them. That result is published, and it is recorded here
+rather than left only in the successor repository:
+
+> Ceisiwr, E. & Aureon, L. (2026). *The Awen Grid Digital Collider: Exact
+> Quaternion–Octonion Dual-Ledger Dynamics, an Emergent Ring Attractor, and a
+> Pre-Registered Falsifiability Audit of the Recursive Harmonic Codex.* Zenodo.
+> [10.5281/zenodo.21889635](https://doi.org/10.5281/zenodo.21889635)
+
+| Claim | Status | Basis |
+|---|---|---|
+| Fold-amplitude resonance at **F = 0.48** | **NOT REPRODUCED** | A pre-registered 10⁷-node blind sweep finds `L(F)` smooth and monotone, with no feature at 0.48 (paper, Figure 5) |
+| **Lion constant = 0.5352** | **UNREACHABLE** | Not attained anywhere on the measured slice; traced to a bookkeeping snapshot, not a dynamical attractor |
+
+Two specific problems with the original framing:
+
+- `FOLD_LOCK` is a **hardcoded input** to this engine, not an output of it.
+  Reporting it as a derived result was circular as coded.
+- The lion ratio is **not invariant across iterations**. Under the collider's
+  observer weights it locks at **11.554 ± 0.006**, not 0.5352. Attractors of this
+  family move with the rotation:fold mix, so no value of this kind should be read
+  as a universal constant.
+
+**A real resonance does exist — just not at 0.48.** Sweeping the rotation weight
+across 193 values at 10⁶ nodes maps the attractor landscape as a continuous
+function and finds a genuine interior maximum at **w ≈ 0.865** (lion 39.4). The
+corrected finding is stronger than the retracted one, because it survived a blind
+sweep instead of being assumed.
+
+Run the sweep yourself (`experiments/blind_fold_sweep.py` in the collider repo)
+before citing anything in the table above.
+
+---
 
 ## Requirements
 
@@ -40,24 +120,6 @@ No targets are encoded. No constants are imposed. The geometry produces them.
 ```bash
 pip install -r requirements.txt
 ```
-
-## Usage
-
-```bash
-# Standard fold engine (Phase 1-3)
-PYTHONIOENCODING=utf-8 python -m QTE --nodes 100000 --uncap --settle-iters 100
-
-# Observer Standing Wave hunt (Phase 4)
-PYTHONIOENCODING=utf-8 python -m QTE --observer-hunt angle --nodes 100000 --uncap --settle-iters 100
-
-# Recursive self-observation (psi-collapse)
-PYTHONIOENCODING=utf-8 python -m QTE --recursive-depth 1 --nodes 100000 --uncap --settle-iters 100
-
-# Full Observer Hunt (angle + coordinate)
-PYTHONIOENCODING=utf-8 python -m QTE --observer-hunt full --nodes 100000 --uncap --settle-iters 100
-```
-
-**Note:** `PYTHONIOENCODING=utf-8` is required on Windows for emoji output.
 
 ## Architecture
 
@@ -91,15 +153,17 @@ Single-GPU and CPU fallback supported.
 
 ## Key Constants
 
-All constants are geometric consequences of the Leech lattice (Lambda_24), the Dedekind Eta function, and the 3-4-5 Pythagorean geometry. None are fitted or tuned.
+These constants are the values this engine is configured with, and the geometric
+rationale given for each. They are inputs to the iteration, not outputs of it —
+see the caveat above before treating any of them as derived or universal.
 
 | Constant | Value | Origin |
 |----------|-------|--------|
-| Fold Lock (F) | 0.480000038 | 0.50 x (24/25) Dedekind Eta Tax |
+| Fold Lock (F) | 0.480000038 | Configured input. **Resonance claim NOT REPRODUCED** — see above |
 | Observer Coordinate | 7.5D | O = 2.5r + 1.5i |
 | Observer Sum | 4.0 | 2.5 + 1.5 (Manifest Coupling) |
 | Lost-2 Ratio | 2/7 = 28.57% | (3+4) - 5 = 2; toroidal winding |
-| Lion Constant | 0.535233 | Emergent |ijk|/|w| attractor |
+| Lion Constant | 0.535233 | **RETRACTED** — unreachable on the measured slice; see above |
 | Resolution Limit | 144,000 | 12^2 x 10^3 |
 | Standing Wave Period | ~2.375 deg | Observer angular heartbeat |
 
